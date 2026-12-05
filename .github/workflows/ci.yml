@@ -42,3 +42,47 @@ jobs:
           python -c "import document_loader, chunker, embedding_service, vector_store"
           python -c "import retriever, query_rewriter, prompt_builder, answer_service"
           python -c "import ingestion_pipeline, chat_pipeline"
+
+      - name: Run Streamlit app smoke test
+        env:
+          GOOGLE_API_KEY: ci-test-placeholder
+        run: |
+          python - <<'PY'
+          from streamlit.testing.v1 import AppTest
+
+          app = AppTest.from_file("main.py").run(timeout=30)
+
+          if app.exception:
+              for error in app.exception:
+                  print(error.message)
+              raise SystemExit("Streamlit app smoke test failed.")
+
+          print("Streamlit app script executed successfully.")
+          PY
+
+      - name: Start Streamlit server and check health endpoint
+        env:
+          GOOGLE_API_KEY: ci-test-placeholder
+        run: |
+          streamlit run main.py --server.headless true --server.address 127.0.0.1 --server.port 8501 > streamlit.log 2>&1 &
+          STREAMLIT_PID=$!
+          trap 'kill "$STREAMLIT_PID" 2>/dev/null || true' EXIT
+
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8501/_stcore/health; then
+              echo
+              echo "Streamlit server is healthy."
+              exit 0
+            fi
+
+            if ! kill -0 "$STREAMLIT_PID" 2>/dev/null; then
+              cat streamlit.log
+              exit 1
+            fi
+
+            sleep 2
+          done
+
+          cat streamlit.log
+          echo "Streamlit server did not become healthy in time."
+          exit 1
