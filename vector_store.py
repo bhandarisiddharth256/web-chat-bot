@@ -25,12 +25,29 @@ def _collection_name(chunks) -> str:
     return f"webchat_{digest[:32]}"
 
 
+def _chunk_ids(chunks) -> list[str]:
+    """Generate stable IDs while preserving identical repeated chunks."""
+    occurrences = {}
+    ids = []
+
+    for chunk in chunks:
+        source = str(chunk.metadata.get("source", ""))
+        key = (source, chunk.page_content)
+        occurrence = occurrences.get(key, 0)
+        occurrences[key] = occurrence + 1
+
+        identity = f"{source}\0{occurrence}\0{chunk.page_content}"
+        ids.append(hashlib.sha256(identity.encode("utf-8")).hexdigest())
+
+    return ids
+
+
 def create_vector_store(chunks, embedding_model):
     """
     Open or create a persistent ChromaDB collection for these webpage chunks.
 
     ChromaDB persists its data automatically in CHROMA_PERSIST_DIRECTORY.
-    Existing collections are reused to avoid embedding identical content again.
+    Existing chunks are reused, and any missing chunks are added.
     """
     if not chunks:
         raise ValueError("Cannot create a vector store without document chunks.")
@@ -44,15 +61,18 @@ def create_vector_store(chunks, embedding_model):
             persist_directory=CHROMA_PERSIST_DIRECTORY,
         )
 
-        # Reuse the collection when this exact content was indexed before.
-        if vector_store._collection.count() == 0:
-            chunk_ids = [
-                hashlib.sha256(
-                    f"{chunk.metadata.get('source', '')}\0{index}\0{chunk.page_content}".encode("utf-8")
-                ).hexdigest()
-                for index, chunk in enumerate(chunks)
-            ]
-            vector_store.add_documents(chunks, ids=chunk_ids)
+        chunk_ids = _chunk_ids(chunks)
+        existing_ids = set(vector_store.get()["ids"])
+        missing_chunks = []
+        missing_ids = []
+
+        for chunk, chunk_id in zip(chunks, chunk_ids):
+            if chunk_id not in existing_ids:
+                missing_chunks.append(chunk)
+                missing_ids.append(chunk_id)
+
+        if missing_chunks:
+            vector_store.add_documents(missing_chunks, ids=missing_ids)
 
         return vector_store
 
