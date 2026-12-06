@@ -1,0 +1,14 @@
+[
+  {
+    "question": "Find information about Apple AirPods products.",
+    "relevant_phrases": ["AirPods"]
+  },
+  {
+    "question": "Find information about jeans products.",
+    "relevant_phrases": ["jeans"]
+  },
+  {
+    "question": "Find information about shirts products.",
+    "relevant_phrases": ["shirts"]
+  }
+]
