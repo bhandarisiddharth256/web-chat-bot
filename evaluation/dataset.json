@@ -1,14 +1,23 @@
 [
   {
-    "question": "Find information about Apple AirPods products.",
+    "id": "airpods-category",
+    "question": "What kinds of AirPods products are listed on this page?",
+    "urls": ["https://www.flipkart.com/q/airpods"],
+    "relevant_sources": ["https://www.flipkart.com/q/airpods"],
     "relevant_phrases": ["AirPods"]
   },
   {
-    "question": "Find information about jeans products.",
+    "id": "jeans-category",
+    "question": "What kinds of jeans products are listed on this page?",
+    "urls": ["https://www.flipkart.com/q/jeans"],
+    "relevant_sources": ["https://www.flipkart.com/q/jeans"],
     "relevant_phrases": ["jeans"]
   },
   {
-    "question": "Find information about shirts products.",
+    "id": "shirts-category",
+    "question": "What kinds of shirts products are listed on this page?",
+    "urls": ["https://www.flipkart.com/q/shirts"],
+    "relevant_sources": ["https://www.flipkart.com/q/shirts"],
     "relevant_phrases": ["shirts"]
   }
 ]
