@@ -41,7 +41,11 @@ jobs:
           python -c "import llm_service"
           python -c "import document_loader, chunker, embedding_service, vector_store"
           python -c "import retriever, query_rewriter, prompt_builder, answer_service"
-          python -c "import ingestion_pipeline, chat_pipeline"
+          python -c "import ingestion_pipeline, chat_pipeline, monitoring"
+          python -c "import evaluation.metrics, evaluation.evaluate, evaluation.answer_judge"
+
+      - name: Run evaluation unit tests
+        run: python -m unittest discover -s evaluation -p "test_*.py" -v
 
       - name: Run Streamlit app smoke test
         env:
