@@ -48,14 +48,18 @@ def answer_question(question, messages, vector_store, llm):
             for document in documents
             if document.metadata.get("source")
         }
+        generation_failed = answer.startswith(
+            "Sorry, something went wrong while generating an answer."
+        )
         record_rag_event(
-            status="success",
+            status="degraded" if generation_failed else "success",
             total_ms=(perf_counter() - request_started) * 1000,
             query_rewrite_ms=rewrite_ms,
             retrieval_ms=retrieval_ms,
             generation_ms=generation_ms,
             retrieved_chunks=len(documents),
             source_count=len(sources),
+            error_type="generation_error" if generation_failed else None,
         )
         return answer
 
